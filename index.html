@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>JOLLY JOLT – Santa's Chimney Delivery</title>
+    <meta
+      name="description"
+      content="Find the right chimney and deliver the right gift across a snowy Christmas village before time runs out."
+    />
+    <meta property="og:title" content="JOLLY JOLT – Santa's Chimney Delivery" />
+    <meta
+      property="og:description"
+      content="Find the right chimney and deliver the right gift across a snowy Christmas village before time runs out."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#04091a" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="gameContainer">
+      <canvas
+        id="gameCanvas"
+        aria-label="Jolly Jolt snowy Christmas village game canvas"
+      ></canvas>
+
+      <!-- Active Gameplay HUD -->
+      <header id="hud" class="hud hidden" aria-label="Game status">
+        <div class="hud-left">
+          <div class="hud-pill score-card">
+            <span class="hud-label">Score</span>
+            <span id="hudScore" class="hud-value">0</span>
+            <span id="hudCombo" class="combo-badge">x0</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">Time</span>
+            <span id="hudTimer" class="hud-value hud-timer">02:00</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="targetBanner" class="hud-level-pill target-chip" role="status" aria-live="polite">
+            <span id="targetSwatch" class="target-swatch" aria-hidden="true">
+              <span id="targetSymbol">★</span>
+            </span>
+            <span id="targetName">RED HOUSE</span>
+          </div>
+          <div class="hud-objective">Current Delivery</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-card" style="display:none">
+            <div id="hudBest">0</div>
+          </div>
+          <button
+            id="hudSoundBtn"
+            class="icon-btn"
+            type="button"
+            aria-label="Toggle sound"
+            title="Sound On / Off"
+          >
+            <span class="sound-icon" aria-hidden="true">🔊</span>
+          </button>
+          <button
+            id="hudPauseBtn"
+            class="icon-btn"
+            type="button"
+            aria-label="Pause game"
+            title="Pause (ESC)"
+          >
+            <span aria-hidden="true">⏸</span>
+          </button>
+        </div>
+
+        <!-- Bold cartoon corner counters (dock inside bottom snowbank on desktop, top strip on mobile) -->
+        <div class="cartoon-corner cartoon-gift" aria-label="Gifts delivered">
+          <svg class="cartoon-icon" viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+            <g stroke="#0b1024" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+              <ellipse cx="24" cy="14" rx="9" ry="6" transform="rotate(-18 24 14)" fill="#ffd84d" />
+              <ellipse cx="40" cy="14" rx="9" ry="6" transform="rotate(18 40 14)" fill="#ffd84d" />
+              <rect x="10" y="21" width="44" height="35" rx="6" fill="#9b5de5" />
+              <rect x="8" y="18" width="48" height="12" rx="4" fill="#b47cff" />
+              <rect x="27" y="18" width="10" height="38" fill="#ff9f1c" />
+              <rect x="10" y="34" width="44" height="8" fill="#ffd84d" />
+              <circle cx="32" cy="18" r="5" fill="#ffbe3b" />
+            </g>
+          </svg>
+          <span id="hudDelivered" class="cartoon-num">0</span>
+        </div>
+
+        <div class="cartoon-corner cartoon-heart" aria-label="Lives remaining">
+          <span id="hudLives" class="cartoon-num hud-lives" aria-label="3 of 3 lives remaining">3/3</span>
+          <svg class="cartoon-icon" viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">
+            <path
+              d="M32 54 C32 54 9 39 9 22 C9 13.5 15.8 8 23.2 8 C27.8 8 30.8 10.6 32 13.2 C33.2 10.6 36.2 8 40.8 8 C48.2 8 55 13.5 55 22 C55 39 32 54 32 54 Z"
+              fill="#9b5de5"
+              stroke="#0b1024"
+              stroke-width="4.5"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M21 15 C16.5 15 14.5 18.5 15.5 23"
+              fill="none"
+              stroke="#f0dbff"
+              stroke-width="3.6"
+              stroke-linecap="round"
+            />
+          </svg>
+        </div>
+      </header>
+
+      <!-- Event Banner Toast -->
+      <div id="stageToast" class="event-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- Contextual Chimney Drop Prompt -->
+      <div id="promptBar" class="prompt-bar hidden" role="status" aria-live="polite">
+        <span id="promptKey" class="prompt-key">SPACE</span>
+        <span id="promptText" class="prompt-text">TO DELIVER</span>
+      </div>
+
+      <!-- Mobile Touch Controls: Floating Joystick + Drop Button -->
+      <div id="touchControls" class="touch-controls hidden" aria-label="Touch controls">
+        <div id="joystickZone" class="joystick-zone" aria-label="Flight joystick">
+          <div class="joystick-base">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="touch-buttons">
+          <button
+            id="touchDeliverBtn"
+            class="touch-btn drop-btn"
+            type="button"
+            aria-label="Deliver gift"
+          >
+            <span aria-hidden="true" style="font-size:1.45rem">🎁</span>
+            <span>DROP</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- A. MAIN MENU / TITLE SCREEN -->
+      <section id="menuScreen" class="overlay-screen" aria-label="Main Menu">
+        <div class="poster-frame" id="titleScreen">
+          <span class="poster-badge">Christmas Eve Arcade</span>
+
+          <div class="mascot-wrap">
+            <canvas
+              id="menuSantaCanvas"
+              class="menu-santa-canvas"
+              width="140"
+              height="140"
+              aria-hidden="true"
+            ></canvas>
+          </div>
+
+          <h1 class="game-title" aria-label="JOLLY JOLT – Santa's Chimney Delivery">
+            <span class="title-top">Santa's Chimney Delivery</span>
+            <span class="title-main">JOLLY JOLT</span>
+          </h1>
+          <p class="game-subtitle">Find the Right Chimney. Deliver the Right Gift!</p>
+
+          <div class="title-actions">
+            <button id="playBtn" class="btn-primary btn-glow" type="button">
+              PLAY GAME
+            </button>
+          </div>
+
+          <div class="title-secondary-actions">
+            <button id="howToPlayBtn" class="btn-secondary" type="button">
+              HOW TO PLAY
+            </button>
+            <button id="leaderboardBtn" class="btn-secondary" type="button">
+              LEADERBOARD
+            </button>
+            <button id="menuSoundBtn" class="btn-glass" type="button">
+              SOUND: ON
+            </button>
+          </div>
+
+          <div class="high-score-bar">
+            <span>Best Score: <strong id="menuBestScore">0</strong></span>
+            <span>Controls: <strong>WASD / Arrows / Joystick + Space</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- B. HOW TO PLAY SCREEN -->
+      <section id="howToPlayScreen" class="overlay-screen hidden" aria-label="How to Play">
+        <div class="glass-modal modal-wide">
+          <h2>How to Play</h2>
+          <p class="modal-desc">
+            Santa flies continuously over the snowy village! Dodge peaceful sky obstacles and drop each gift into its matching chimney.
+          </p>
+
+          <div class="instructions-grid">
+            <div class="instr-card">
+              <div class="instr-icon" aria-hidden="true">🎁</div>
+              <h4>Match Gift to Chimney</h4>
+              <p>
+                Steer past kites, birds, hot-air balloons, ice blocks, snow clouds, and Christmas decorations. New houses join at 80s and 40s left!
+              </p>
+              <div class="swatch-grid">
+                <span class="swatch-item">
+                  <span class="mini-house" style="--c: #d62828">★</span>
+                  <span>Red Star</span>
+                </span>
+                <span class="swatch-item">
+                  <span class="mini-house" style="--c: #1a6fb0">❄</span>
+                  <span>Blue Frost</span>
+                </span>
+                <span class="swatch-item">
+                  <span class="mini-house" style="--c: #1e7a48">▲</span>
+                  <span>Green Pine</span>
+                </span>
+                <span class="swatch-item">
+                  <span class="mini-house" style="--c: #d4920a">◆</span>
+                  <span>Gold Gem</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="instr-card">
+              <div class="instr-icon" aria-hidden="true">🎮</div>
+              <h4>Controls &amp; Scoring</h4>
+              <ul class="controls-list">
+                <li><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> or Joystick — Fly</li>
+                <li><kbd>SPACE</kbd> / Drop button — Deliver gift</li>
+                <li><kbd>ESC</kbd> — Pause or resume</li>
+              </ul>
+              <div class="score-rules">
+                <div class="score-rule score-good">
+                  <span>Correct Chimney</span>
+                  <strong>+10 pts</strong>
+                </div>
+                <div class="score-rule score-good">
+                  <span>Streak Combo</span>
+                  <strong>+2 per streak</strong>
+                </div>
+                <div class="score-rule score-gold">
+                  <span>Every 5 Gifts / Sky Star</span>
+                  <strong>+15 / +5</strong>
+                </div>
+                <div class="score-rule score-bad">
+                  <span>Wrong Chimney</span>
+                  <strong>-5 pts</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="howBackBtn" class="btn-glass" type="button">
+              Back to Menu
+            </button>
+            <button id="howPlayBtn" class="btn-primary" type="button">
+              Start Flying
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- D. PAUSE SCREEN -->
+      <section id="pauseScreen" class="overlay-screen hidden" aria-label="Game Paused">
+        <div class="glass-modal">
+          <h2>Paused</h2>
+          <p class="modal-desc">Take a sip of hot cocoa. The sleigh is waiting!</p>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span>Score</span>
+              <strong id="pauseScore">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Delivered</span>
+              <strong id="pauseDelivered">0</strong>
+            </div>
+            <div class="stat-box" style="grid-column: span 2">
+              <span>Time Left</span>
+              <strong id="pauseTime">02:00</strong>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button id="resumeBtn" class="btn-primary" type="button">Resume</button>
+            <button id="pauseRestartBtn" class="btn-secondary" type="button">Restart</button>
+            <button id="pauseSoundBtn" class="btn-glass" type="button">SOUND: ON</button>
+            <button id="pauseMenuBtn" class="btn-glass" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- E. GAME OVER SCREEN -->
+      <section id="gameOverScreen" class="overlay-screen hidden" aria-label="Game Over">
+        <div class="glass-modal">
+          <h2 id="gameOverTitle">Shift Complete!</h2>
+          <p id="newBestBanner" class="new-best-banner hidden">New High Score!</p>
+          <p id="gameOverSubtitle" class="modal-desc">Christmas morning is right around the corner.</p>
+
+          <div>
+            <span class="hud-label">Final Score</span>
+            <span id="finalScore" class="final-score-num">0</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span>Delivered</span>
+              <strong id="finalDelivered">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Wrong Drops</span>
+              <strong id="finalWrong">0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Best Combo</span>
+              <strong id="finalCombo">x0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Best Score</span>
+              <strong id="finalBest">0</strong>
+            </div>
+          </div>
+
+          <form id="saveScoreForm" class="save-score-form">
+            <label for="playerNameInput" class="save-score-label">
+              Save to Leaderboard
+            </label>
+            <div class="save-score-row">
+              <input
+                id="playerNameInput"
+                class="name-input"
+                type="text"
+                maxlength="14"
+                placeholder="Your name"
+                autocomplete="nickname"
+              />
+              <button id="saveScoreBtn" class="btn-secondary" type="submit">
+                Save
+              </button>
+            </div>
+            <p id="saveScoreStatus" class="save-score-status" aria-live="polite"></p>
+          </form>
+
+          <div class="modal-actions">
+            <button id="playAgainBtn" class="btn-primary" type="button">Play Again</button>
+            <button id="gameOverMenuBtn" class="btn-glass" type="button">Main Menu</button>
+            <button id="gameOverLeaderboardBtn" class="btn-secondary" type="button">Leaderboard</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- F. LEADERBOARD SCREEN -->
+      <section id="leaderboardScreen" class="overlay-screen hidden" aria-label="Leaderboard">
+        <div class="glass-modal modal-wide">
+          <h2>Top 10 Leaderboard</h2>
+          <p class="modal-desc">Highest scores saved in this browser.</p>
+
+          <div class="table-wrap">
+            <table class="lb-table" aria-label="Top 10 scores">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">Player</th>
+                  <th scope="col" class="num-col">Score</th>
+                  <th scope="col" class="num-col">Gifts</th>
+                  <th scope="col" class="date-col">Date</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+            <p id="leaderboardEmpty" class="lb-empty hidden">
+              No scores yet. Play a round to claim the #1 spot!
+            </p>
+          </div>
+
+          <div class="modal-actions">
+            <button id="lbClearBtn" class="btn-glass" type="button">Clear Scores</button>
+            <button id="lbBackBtn" class="btn-secondary" type="button">Back</button>
+            <button id="lbPlayBtn" class="btn-primary" type="button">Play Game</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
